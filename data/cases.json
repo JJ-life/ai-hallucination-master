@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "type": "文獻與數據捏造",
+    "hasHallucination": true,
+    "checkMethod": "查核期刊與原始數據來源"
+  },
+  {
+    "id": 2,
+    "type": "查核觀念辨識",
+    "hasHallucination": false,
+    "checkMethod": "回查原始出處與多方交叉比對"
+  },
+  {
+    "id": 3,
+    "type": "功能與操作細節虛構",
+    "hasHallucination": true,
+    "checkMethod": "核對官方說明或實際操作測試"
+  }
+]
