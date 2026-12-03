@@ -25,11 +25,13 @@ function switchMode(mode) {
   const verifySec = document.getElementById("verifySection");
   const tabQuiz = document.getElementById("tabQuiz");
   const tabVerify = document.getElementById("tabVerify");
+  const quizStats = document.getElementById("quizStats");
   if (!quizSec || !verifySec || !tabQuiz || !tabVerify) return;
 
   const isVerify = mode === "verify";
   quizSec.style.display = isVerify ? "none" : "block";
   verifySec.style.display = isVerify ? "block" : "none";
+  if (quizStats) quizStats.style.display = isVerify ? "none" : "flex";
   tabQuiz.classList.toggle("active", !isVerify);
   tabVerify.classList.toggle("active", isVerify);
 }
