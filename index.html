@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 幻覺解密大師 — 真假訊息找碴</title>
+  <title>AI 幻覺解密大師 — 互動找碴與查核實驗室</title>
   <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
         <h1>AI 幻覺解密大師</h1>
-        <p class="subtitle">真假訊息找碴模式｜找出 AI 回答中「看似合理卻無根據」的破綻</p>
+        <p class="subtitle">訓練辨識 AI 幻覺破綻，並透過證據拆解與來源核對建立查核習慣</p>
       </div>
       <div class="stats">
         <div class="stat-box">
@@ -25,33 +27,82 @@
       </div>
     </header>
 
-    <div class="level-bar" id="levelBar"></div>
+    <nav class="mode-tabs">
+      <button type="button" class="tab-btn active" id="tabQuiz" onclick="switchMode('quiz')">① 真假訊息找碴關卡</button>
+      <button type="button" class="tab-btn" id="tabVerify" onclick="switchMode('verify')">② AI 查核實驗室（上傳／貼文查證）</button>
+    </nav>
 
-    <main class="card">
-      <span class="tag" id="categoryTag"></span>
-      <h2 id="caseTitle" class="case-title"></h2>
-      <div class="ai-box" id="aiStatement"></div>
-      <p class="clue">請判斷這段 AI 生成內容是否存在「幻覺破綻」，並思考你要用什麼方式查證。</p>
+    <section id="quizSection">
+      <div class="level-bar" id="levelBar"></div>
 
-      <div class="actions">
-        <button class="choice btn-hallucination" onclick="submitGuess(true)">有幻覺破綻（抓出它）</button>
-        <button class="choice btn-real" onclick="submitGuess(false)">內容可信（無明顯幻覺）</button>
-        <button class="choice btn-hint" onclick="showHint()">查看查核線索</button>
-      </div>
+      <main class="card">
+        <span class="tag" id="categoryTag"></span>
+        <h2 id="caseTitle" class="case-title"></h2>
+        <div class="ai-box" id="aiStatement"></div>
+        <p class="clue">請判斷這段 AI 生成內容是否存在「幻覺破綻」，並思考你要用什麼方式查證。</p>
 
-      <div class="hint-text" id="hintBox"></div>
-
-      <div class="feedback" id="feedbackBox">
-        <div id="verdictText"></div>
-        <p id="explanationText" class="explanation"></p>
-        <div id="checkMethodText" class="check-method"></div>
-        <div class="next-row">
-          <button class="btn-next" onclick="nextCase()">下一關 →</button>
+        <div class="actions">
+          <button type="button" class="choice btn-hallucination" onclick="submitGuess(true)">有幻覺破綻（抓出它）</button>
+          <button type="button" class="choice btn-real" onclick="submitGuess(false)">內容可信（無明顯幻覺）</button>
+          <button type="button" class="choice btn-hint" onclick="showHint()">查看查核線索</button>
         </div>
+
+        <div class="hint-text" id="hintBox"></div>
+
+        <div class="feedback" id="feedbackBox">
+          <div id="verdictText"></div>
+          <p id="explanationText" class="explanation"></p>
+          <div id="checkMethodText" class="check-method"></div>
+          <div class="next-row">
+            <button type="button" class="btn-next" onclick="nextCase()">下一關 →</button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <section id="verifySection" style="display: none;">
+      <div class="card">
+        <span class="tag">BYOK 自備金鑰 ＋ 示範防錯模式</span>
+        <h2 class="case-title">AI 幻覺查核實驗室</h2>
+        <p class="clue">貼上文字或上傳檔案（支援 .pdf、.docx、.txt、.md、.csv），系統會拆解主張並附上判斷理由與資料來源。</p>
+
+        <div class="key-box">
+          <label for="userApiKey"><strong>Google Gemini API Key（選填，僅留存於本機當次瀏覽器記憶體）：</strong></label>
+          <div class="key-row">
+            <input type="password" id="userApiKey" placeholder="貼上你自己的 Gemini API Key（不填也可直接跑示範）" />
+            <button type="button" id="toggleKeyBtn" class="choice btn-hint" onclick="toggleKeyVisibility()">顯示</button>
+          </div>
+        </div>
+
+        <div class="demo-bar">
+          <button type="button" class="level-btn" onclick="loadDemoSample(0)">載入示範 1（假期刊數據）</button>
+          <button type="button" class="level-btn" onclick="loadDemoSample(1)">載入示範 2（正確查核觀念）</button>
+          <label class="level-btn upload-label">
+            上傳檔案（.pdf / .docx / .txt / .md / .csv）
+            <input
+              type="file"
+              accept=".pdf,.docx,.txt,.md,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+              onchange="handleFileUpload(event)"
+              hidden
+            />
+          </label>
+        </div>
+
+        <textarea id="verifyInput" rows="6" placeholder="請在此貼上要查核的內容（例如輸入 test 或任何段落），或點選上方「載入示範」／「上傳檔案」..."></textarea>
+
+        <div class="actions" style="margin-top: 12px;">
+          <button type="button" id="runVerifyBtn" class="choice btn-hallucination" onclick="runFactCheck()">開始 AI 查核分析</button>
+          <button type="button" class="choice btn-real" onclick="clearVerifyArea()">清空內容</button>
+        </div>
+
+        <div id="verifyStatus" class="status-banner" style="display:none;"></div>
       </div>
-    </main>
+
+      <div id="verifyResult"></div>
+    </section>
   </div>
 
   <script src="js/app.js"></script>
+  <script src="js/verifier.js"></script>
 </body>
 </html>
