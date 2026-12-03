@@ -58,6 +58,16 @@
           </div>
         </div>
       </main>
+
+      <div class="card summary-card" id="quizSummaryBox" style="display: none;">
+        <span class="tag">五關挑戰完成 · 查核總結</span>
+        <h2 class="case-title" id="summaryScoreTitle"></h2>
+        <p class="clue" id="summarySubText"></p>
+        <div class="ai-box" id="summaryAdviceText"></div>
+        <div class="actions">
+          <button type="button" class="choice btn-hallucination" onclick="closeSummaryAndReset()">關閉並重新挑戰（得分歸 0）</button>
+        </div>
+      </div>
     </section>
 
     <section id="verifySection" style="display: none;">

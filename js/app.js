@@ -80,6 +80,44 @@ function showHint() {
   document.getElementById("hintBox").textContent = "💡 查核線索：" + cases[currentIdx].hint;
 }
 
+function getAdviceByScore(finalScore) {
+  if (finalScore >= 100) {
+    return "太厲害了！五關全對拿到滿分 100 分，你對 AI 幻覺的數據誇大、虛構功能、時效錯置與正確查核觀念都很有警覺。建議在實際學習或研究時，持續維持「先看原始出處、再交叉比對」的習慣，並善用「AI 查核實驗室」驗證可疑段落。";
+  }
+  if (finalScore >= 60) {
+    return "表現很不錯！你已經能抓出大部分可疑的 AI 幻覺破綻。建議針對剛才答錯或較不確定的題目，多留意「看似精準的數字／期刊名稱」與「人物任期／現況時間點」，遇到重要資訊時務必回查官方或權威來源。";
+  }
+  return "這是很好的暖身起點！生成式 AI 語氣通常很流暢，容易讓人忽略細節破綻。建議下次作答時多點選「查看查核線索」，先抓出「有沒有具體數字或出處」、「是否涉及最新現況或不存在的功能」，再做判斷，也可以切到「AI 查核實驗室」實際演練。";
+}
+
+function showEndSummary() {
+  const summaryBox = document.getElementById("quizSummaryBox");
+  const titleEl = document.getElementById("summaryScoreTitle");
+  const subEl = document.getElementById("summarySubText");
+  const adviceEl = document.getElementById("summaryAdviceText");
+  if (!summaryBox || !titleEl || !subEl || !adviceEl) return;
+
+  const maxScore = cases.length * SCORE_PER_CASE;
+  const correctCount = Math.round(score / SCORE_PER_CASE);
+
+  titleEl.textContent = `本次解密得分：${score} / ${maxScore} 分`;
+  subEl.textContent = `你已完成全部 ${cases.length} 個關卡（共答對 ${correctCount} 題）。閱讀完下方建議後，可點選按鈕關閉並將分數歸零重來。`;
+  adviceEl.textContent = getAdviceByScore(score);
+  summaryBox.style.display = "block";
+  summaryBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function closeSummaryAndReset() {
+  score = 0;
+  answeredSet.clear();
+  document.getElementById("score").textContent = "0";
+
+  const summaryBox = document.getElementById("quizSummaryBox");
+  if (summaryBox) summaryBox.style.display = "none";
+
+  loadCase(0);
+}
+
 function submitGuess(userThinksHallucination) {
   const item = cases[currentIdx];
   const isCorrect = userThinksHallucination === item.hasHallucination;
@@ -102,6 +140,10 @@ function submitGuess(userThinksHallucination) {
   document.getElementById("explanationText").textContent = item.explanation;
   document.getElementById("checkMethodText").textContent = item.checkMethod;
   fb.classList.add("show");
+
+  if (currentIdx === cases.length - 1) {
+    showEndSummary();
+  }
 }
 
 function nextCase() {
