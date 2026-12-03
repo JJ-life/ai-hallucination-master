@@ -1,3 +1,5 @@
+const SCORE_PER_CASE = 20;
+
 const cases = [
   {
     title: "案件一：聲稱來自頂尖期刊的精準統計",
@@ -25,6 +27,24 @@ const cases = [
     hint: "想想主流瀏覽器預設有沒有「內建 AI 事實查核雷達」與「逐句紅綠燈可信度」這種功能？",
     explanation: "主流瀏覽器目前並沒有內建這樣萬能的逐句「紅綠燈可信度雷達」快捷鍵。AI 在被問到操作技巧時，有時會把想像中的功能說得像真的一樣。",
     checkMethod: "查核建議：查閱官方說明文件或實際測試，確認功能是否真實存在。"
+  },
+  {
+    title: "案件四：張冠李戴的職位與任期說法",
+    category: "類型：時效與事實錯置",
+    statement: "「目前現任的台北市長是馬英九，且他已於今年剛上任第一任市長。」",
+    hasHallucination: true,
+    hint: "把「現任／今年剛上任」跟「馬英九」對照一下，確認人物經歷與時間點是否吻合。",
+    explanation: "馬英九曾任台北市長（1998–2006），並非現任，也不是今年剛上任第一任。AI 在處理跨時間的人物職務或選舉資訊時，容易把過往經歷與現況混在一起。",
+    checkMethod: "查核建議：核對政府機關官網、選舉公告或權威新聞報導確認最新名單與任期。"
+  },
+  {
+    title: "案件五：引用具體法規與交叉比對的提醒",
+    category: "類型：查核觀念辨識",
+    statement: "「AI 整理出的重點摘要可以當作閱讀起點，但若涉及法規條文、醫療建議或重要決策，仍應直接對照官方原文或專業來源。」",
+    hasHallucination: false,
+    hint: "這句話把 AI 定位成「輔助起點」，並強調遇到重要事項要回看原文或專業來源，合理嗎？",
+    explanation: "這屬於穩健的 AI 使用觀念：用 AI 協助整理脈絡可以省時間，但關鍵細節仍須回到權威原文確認，避免把摘要當成最終定論。",
+    checkMethod: "查核建議：遇法規、醫療或決策情境時，直接查閱主管機關公告或專業文件。"
   }
 ];
 
@@ -68,9 +88,9 @@ function submitGuess(userThinksHallucination) {
 
   if (isCorrect) {
     verdict.className = "verdict-ok";
-    verdict.textContent = "✓ 判斷正確！你成功抓出／辨識出這段內容的真實性。";
+    verdict.textContent = `✓ 判斷正確！+${SCORE_PER_CASE} 分，你成功抓出／辨識出這段內容的真實性。`;
     if (!answeredSet.has(currentIdx)) {
-      score += 100;
+      score += SCORE_PER_CASE;
       answeredSet.add(currentIdx);
       document.getElementById("score").textContent = score;
     }
