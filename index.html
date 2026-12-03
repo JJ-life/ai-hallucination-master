@@ -75,9 +75,9 @@
         </div>
 
         <div class="demo-bar">
-          <button type="button" class="level-btn" onclick="loadDemoSample(0)">載入示範 1（假期刊數據）</button>
-          <button type="button" class="level-btn" onclick="loadDemoSample(1)">載入示範 2（正確查核觀念）</button>
-          <label class="level-btn upload-label">
+          <button type="button" id="demoBtn0" class="level-btn" onclick="loadDemoSample(0)">載入示範 1（假期刊數據）</button>
+          <button type="button" id="demoBtn1" class="level-btn" onclick="loadDemoSample(1)">載入示範 2（正確查核觀念）</button>
+          <label id="uploadBtnLabel" class="level-btn upload-label" onclick="setActiveSourceBtn('upload')">
             上傳檔案（.pdf / .docx / .txt / .md / .csv）
             <input
               type="file"

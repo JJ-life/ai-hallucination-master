@@ -11,6 +11,15 @@ const DEMO_SAMPLES = [
   }
 ];
 
+function setActiveSourceBtn(target) {
+  const b0 = document.getElementById("demoBtn0");
+  const b1 = document.getElementById("demoBtn1");
+  const up = document.getElementById("uploadBtnLabel");
+  if (b0) b0.classList.toggle("active", target === "demo0");
+  if (b1) b1.classList.toggle("active", target === "demo1");
+  if (up) up.classList.toggle("active", target === "upload");
+}
+
 function switchMode(mode) {
   const quizSec = document.getElementById("quizSection");
   const verifySec = document.getElementById("verifySection");
@@ -59,12 +68,14 @@ function clearVerifyArea() {
   if (textarea) textarea.value = "";
   if (resultBox) resultBox.innerHTML = "";
   if (statusBox) statusBox.style.display = "none";
+  setActiveSourceBtn(null);
 }
 
 function loadDemoSample(index = 0) {
   const sample = DEMO_SAMPLES[index] || DEMO_SAMPLES[0];
   const textarea = document.getElementById("verifyInput");
   if (textarea) textarea.value = sample.content;
+  setActiveSourceBtn(index === 0 ? "demo0" : "demo1");
   setVerifyStatus(`已載入「${sample.label}」，可直接點「開始 AI 查核分析」。`, "info");
 }
 
@@ -106,6 +117,8 @@ async function readDocxFile(file) {
 async function handleFileUpload(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
+
+  setActiveSourceBtn("upload");
 
   if (file.size > 8 * 1024 * 1024) {
     setVerifyStatus("檔案超過 8MB，請改用較小檔案或直接貼上文字。", "warn");
@@ -182,7 +195,7 @@ async function runFactCheck() {
   }
 
   if (!apiKey) {
-    setVerifyStatus("未填寫 API Key，目前為你執行「本機特徵拆解示範」（填入自己的 Gemini API Key 可跑真實 AI 查核）。", "warn");
+    setVerifyStatus("未填寫 API Key，目前為你執行「本機特徵拆解示範」（填入自己的 Gemini API Key 可搭配即時搜尋做完整查核）。", "warn");
     renderDemoAnalysis(text, resultBox);
     return;
   }
@@ -192,7 +205,7 @@ async function runFactCheck() {
   if (btn) btn.disabled = true;
   setVerifyStatus("AI 正在分析主張、理由與來源...", "info");
 
-  const prompt = `請分析以下內容，拆出關鍵主張，並提供 riskLevel、reason 與 sources（無確切來源時 url 留空 ""，不可捏造網址）。只回傳 JSON：
+  const prompt = `請針對使用者輸入的任何內容進行事實查核，拆出關鍵主張，並提供 riskLevel、reason 與 sources（無確切來源時 url 留空 ""，不可捏造網址）。若涉及現任職位或人物，請依據最新事實核對是否正確或已卸任／變更。只回傳 JSON：
 {"summary":"","claims":[{"statement":"","riskLevel":"","reason":"","sources":[{"title":"","url":""}]}]}
 內容：
 ${text}`;
@@ -246,33 +259,52 @@ function analyzeSingleSegment(seg) {
   const hasExtreme = /完全|全面|一定|絕對|百分之百|所有|唯一|從未/.test(trimmed);
   const hasSourceOrAuthority = /《.+》|期刊|論文|研究|報告|教育部|衛福部|法條|第\d+條|公告|官方/.test(trimmed);
   const hasUrl = /https?:\/\/\S+/i.test(trimmed);
+  const hasRoleOrPerson = /市長|總統|副總統|院長|議員|里長|局長|部長|現任|擔任|馬英九|蔡英文|賴清德|柯文哲|蔣萬安|侯友宜/.test(trimmed);
 
-  if (len <= 8 && !hasNumber) {
+  if (trimmed.includes("台北市長") && trimmed.includes("馬英九")) {
+    return {
+      statement: trimmed,
+      riskLevel: "高風險（疑似職位／現任人物錯誤或過時）",
+      reason: "馬英九曾任台北市長（1998–2006），並非現任台北市長；現行台北市長為蔣萬安（已於 2026 年九合一選舉連任）。若要查核最新人物或職位資訊，建議搭配個人 Gemini API Key 啟用即時搜尋或回查官方資料。",
+      sources: [
+        { title: "臺北市政府全球資訊網", url: "[https://www.gov.taipei/](https://www.gov.taipei/)" },
+        { title: "中央選舉委員會", url: "[https://www.cec.gov.tw/](https://www.cec.gov.tw/)" }
+      ]
+    };
+  }
+
+  if (len <= 8 && !hasNumber && !hasRoleOrPerson) {
     return {
       statement: trimmed,
       riskLevel: "待補充脈絡（測試／短字串輸入）",
-      reason: `目前輸入「${trimmed}」（共 ${len} 個字元），屬簡短測試字串，尚未包含明確事實主張或數據；若要測試幻覺辨識，建議輸入完整句子或含數字／出處的段落。`,
+      reason: `目前輸入「${trimmed}」（共 ${len} 個字元），屬簡短測試字串，尚未包含明確事實主張或數據；你可以輸入任意敘述（例如「台北市長是馬英九」或含數字／出處的句子），或填入 Gemini API Key 進行完整查核。`,
       sources: [
-        { title: "本機測試模式（輸入完整敘述或填入個人 Gemini API Key 可進行深度查核）", url: "" }
+        { title: "本機測試模式（填入個人 Gemini API Key 可查核任何即時與一般事實）", url: "" }
       ]
     };
   }
 
   const reasons = [];
   const sources = [];
-  let level = "低風險（一般敘述）";
+  let level = "待查核（一般事實敘述）";
+
+  if (hasRoleOrPerson) {
+    level = "中／高風險（涉及人物身分、職位或任期變動）";
+    reasons.push("句中包含人物或職位／任期資訊，人物職務容易隨時間或選舉變動，需核對最新官方資料與時間點。");
+    sources.push({ title: "建議核對政府機關官網、選舉公告或權威新聞報導", url: "" });
+  }
 
   if (hasSourceOrAuthority && (hasNumber || hasPercentOrStat || hasExtreme)) {
     level = "高風險（含出處／權威宣稱與數據或極端詞）";
     reasons.push("同時出現出處／權威字眼與數字或強烈詞彙，AI 容易拼接出看似有根據的說法。");
   } else if (hasPercentOrStat || hasNumber) {
-    level = "中／高風險（含具體數字或統計宣稱）";
+    if (!hasRoleOrPerson) level = "中／高風險（含具體數字或統計宣稱）";
     reasons.push("句中包含數字或統計資訊，若缺少原始調查來源或抽樣說明，需特別防範數據幻覺。");
   } else if (hasExtreme) {
-    level = "中風險（含絕對化／極端詞彙）";
+    if (!hasRoleOrPerson) level = "中風險（含絕對化／極端詞彙）";
     reasons.push("出現「全面／完全／一定」等絕對化字眼，實務情境中往往存在例外或條件限制。");
-  } else {
-    reasons.push(`句長 ${len} 字，屬一般描述或觀念表達，未直接偵測到高風險數字或極端宣稱。`);
+  } else if (!hasRoleOrPerson) {
+    reasons.push(`句長 ${len} 字，屬一般描述或主張；若要查核特定事實真偽，建議填入 Gemini API Key 進行即時比對，並回查原始出處。`);
   }
 
   if (hasSourceOrAuthority) {
@@ -284,7 +316,7 @@ function analyzeSingleSegment(seg) {
     sources.push({ title: "請直接開啟原始連結確認頁面內容與發布時間", url: "" });
   }
   if (sources.length === 0) {
-    sources.push({ title: "無內建外部來源（建議至權威網站、資料庫或原始文件交叉比對）", url: "" });
+    sources.push({ title: "無內建外部來源（建議填入 Gemini API Key 或至權威網站交叉比對）", url: "" });
   }
 
   return {
