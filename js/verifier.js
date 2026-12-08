@@ -11,13 +11,6 @@ const DEMO_SAMPLES = [
   }
 ];
 
-function syncSkillForVerify(titleText, descText) {
-  const titleEl = document.getElementById("skillGuideTitle");
-  const descEl = document.getElementById("skillGuideDesc");
-  if (titleEl && titleText) titleEl.textContent = titleText;
-  if (descEl && descText) descEl.textContent = descText;
-}
-
 function setActiveSourceBtn(target) {
   const b0 = document.getElementById("demoBtn0");
   const b1 = document.getElementById("demoBtn1");
@@ -25,31 +18,6 @@ function setActiveSourceBtn(target) {
   if (b0) b0.classList.toggle("active", target === "demo0");
   if (b1) b1.classList.toggle("active", target === "demo1");
   if (up) up.classList.toggle("active", target === "upload");
-}
-
-function switchMode(mode) {
-  const quizSec = document.getElementById("quizSection");
-  const verifySec = document.getElementById("verifySection");
-  const tabQuiz = document.getElementById("tabQuiz");
-  const tabVerify = document.getElementById("tabVerify");
-  const quizStats = document.getElementById("quizStats");
-  if (!quizSec || !verifySec || !tabQuiz || !tabVerify) return;
-
-  const isVerify = mode === "verify";
-  quizSec.style.display = isVerify ? "none" : "block";
-  verifySec.style.display = isVerify ? "block" : "none";
-  if (quizStats) quizStats.style.display = isVerify ? "none" : "flex";
-  tabQuiz.classList.toggle("active", !isVerify);
-  tabVerify.classList.toggle("active", isVerify);
-
-  if (isVerify) {
-    syncSkillForVerify(
-      "B. 來源回查（查核實驗室）",
-      "貼上文字或上傳檔案後，先拆出關鍵主張與高風險特徵，再核對原始出處或官方來源。"
-    );
-  } else if (typeof updateSkillGuideDisplay === "function") {
-    updateSkillGuideDisplay();
-  }
 }
 
 function toggleKeyVisibility() {
@@ -87,10 +55,6 @@ function clearVerifyArea() {
   if (resultBox) resultBox.innerHTML = "";
   if (statusBox) statusBox.style.display = "none";
   setActiveSourceBtn(null);
-  syncSkillForVerify(
-    "C. 重置引導",
-    "已清空查核輸入區；可載入示範案例、上傳檔案或輸入文字重新查核。"
-  );
 }
 
 function loadDemoSample(index = 0) {
@@ -219,10 +183,6 @@ async function runFactCheck() {
   if (!apiKey) {
     setVerifyStatus("未填寫 API Key，目前為你執行「本機特徵拆解示範」（填入自己的 Gemini API Key 可搭配即時搜尋做完整查核）。", "warn");
     renderDemoAnalysis(text, resultBox);
-    syncSkillForVerify(
-      "A. 快速破綻掃描（本機示範）",
-      "已拆解輸入片段的數字、權威字眼與時效特徵；建議進一步回查原始出處確認。"
-    );
     return;
   }
 

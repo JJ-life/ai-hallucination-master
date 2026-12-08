@@ -19,5 +19,19 @@
     "hasHallucination": true,
     "checkMethod": "核對官方說明或實際操作測試",
     "skillFocus": "A. 破綻掃描：遇到特定快捷鍵、按鈕或功能名稱時，先對照官方文件或實測。"
+  },
+  {
+    "id": 4,
+    "type": "時效與事實錯置",
+    "hasHallucination": true,
+    "checkMethod": "核對官方網站、選舉公告或權威報導確認現況",
+    "skillFocus": "A. 破綻掃描：比對人物任期、現任職位與時間點是否一致。"
+  },
+  {
+    "id": 5,
+    "type": "查核觀念辨識",
+    "hasHallucination": false,
+    "checkMethod": "對照官方原文或專業來源進行交叉確認",
+    "skillFocus": "B. 來源回查：將 AI 摘要視為起點，重要決策仍以原始來源為準。"
   }
 ]
