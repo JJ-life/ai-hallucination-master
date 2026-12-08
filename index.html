@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 幻覺解密大師 — 互動找碴與查核實驗室</title>
+  <title>AI 幻覺解密大師 — 互動快打、破綻找碴與查核實驗室</title>
   <link rel="stylesheet" href="css/style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -13,44 +13,75 @@
     <header>
       <div>
         <h1>AI 幻覺解密大師</h1>
-        <p class="subtitle">訓練辨識 AI 幻覺破綻，並透過證據拆解與來源核對建立查核習慣</p>
+        <p class="subtitle">融入 gamified-quiz 遊戲化機制與 skills 互動動效｜快打抓幻覺、逐題拆解破綻、AI 實戰查核</p>
       </div>
       <div class="stats" id="quizStats">
         <div class="stat-box">
           <strong id="score">0</strong>
-          <span>解密得分</span>
+          <span>總積分</span>
         </div>
         <div class="stat-box">
-          <strong id="progress">1 / 5</strong>
-          <span>目前關卡</span>
+          <strong id="combo">0</strong>
+          <span>目前連擊</span>
+        </div>
+        <div class="stat-box">
+          <strong id="progress">模式 A</strong>
+          <span>目前模式</span>
         </div>
       </div>
     </header>
 
-    <nav class="mode-tabs">
-      <button type="button" class="tab-btn active" id="tabQuiz" onclick="switchMode('quiz')">① 真假訊息找碴關卡</button>
-      <button type="button" class="tab-btn" id="tabVerify" onclick="switchMode('verify')">② AI 查核實驗室（上傳／貼文查證）</button>
+    <!-- 整合 GitHub Skill 的 A / B / C 遊戲化互動模式切換列 + 查核實驗室 -->
+    <nav class="mode-tabs" aria-label="互動模式切換">
+      <button type="button" class="tab-btn active" id="tabModeA" onclick="switchAppMode('a')">
+        A. 幻覺粉碎快打模式
+      </button>
+      <button type="button" class="tab-btn" id="tabModeB" onclick="switchAppMode('b')">
+        B. 破綻線索拆解模式
+      </button>
+      <button type="button" class="tab-btn" id="tabModeC" onclick="switchAppMode('c')">
+        C. 綜合挑戰與重置模式
+      </button>
+      <button type="button" class="tab-btn" id="tabVerify" onclick="switchAppMode('verify')">
+        ④ AI 查核實驗室
+      </button>
     </nav>
 
-    <!-- 融入 GitHub Skill 概念的 A/B/C 互動引導列（與既有主畫面共用） -->
-    <section class="card skill-guide-bar" id="skillGuideBar" aria-label="Skill 互動策略引導">
-      <div class="skill-guide-top">
-        <div>
-          <span class="tag">Skill 查核引導</span>
-          <strong id="skillGuideTitle">A. 快速破綻掃描</strong>
-          <p class="clue" id="skillGuideDesc" style="margin: 4px 0 0;">
-            先抓出「精準數字無出處」、「不存在快捷鍵／功能」與「過時職位或法條」，再決定是否採信。
-          </p>
+    <!-- 模式 A：幻覺粉碎快打（Canvas 遊戲化氣泡擊破） -->
+    <section id="arcadeSection">
+      <div class="card">
+        <div class="arcade-top">
+          <div>
+            <span class="tag">Skill 遊戲化快打 · A 模式</span>
+            <h2 class="case-title">擊碎紅色「AI 幻覺」氣泡，避開綠色「查核好習慣」</h2>
+          </div>
+          <div class="arcade-timer-box">
+            <span>剩餘時間：</span>
+            <strong id="arcadeTime">30s</strong>
+            <span>｜最高連擊：<strong id="bestCombo">0</strong></span>
+          </div>
         </div>
-        <div class="actions" style="margin: 0;">
-          <button type="button" class="choice btn-hint" id="skillBtnA" onclick="applySkillStrategy('a')">A. 破綻掃描</button>
-          <button type="button" class="choice btn-hint" id="skillBtnB" onclick="applySkillStrategy('b')">B. 來源回查</button>
-          <button type="button" class="choice btn-real" id="skillBtnC" onclick="applySkillStrategy('c')">C. 重置引導</button>
+
+        <div class="arcade-feedback" id="arcadeFeedback">
+          點擊「開始快打挑戰」：抓出假數據、假快捷鍵與過時職位拿分與連擊；誤擊查核好習慣會扣分並中斷連擊！
+        </div>
+
+        <div class="arcade-stage">
+          <canvas id="arcadeCanvas"></canvas>
+          <div class="arcade-overlay" id="arcadeOverlay">
+            <span class="tag">30 秒反應與辨識訓練</span>
+            <h3 id="arcadeOverlayTitle">準備好粉碎 AI 幻覺了嗎？</h3>
+            <p id="arcadeOverlayDesc" class="clue">
+              點擊飄浮的「AI 幻覺」氣泡可獲得分數與連擊加成，並顯示即時破綻解析；遇到「查核好習慣」請手下留情。
+            </p>
+            <button type="button" class="choice btn-hallucination" onclick="startArcadeGame()">開始快打挑戰</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="quizSection">
+    <!-- 模式 B：破綻線索拆解（五關找碴） -->
+    <section id="quizSection" style="display: none;">
       <div class="level-bar" id="levelBar"></div>
 
       <main class="card">
@@ -88,6 +119,41 @@
       </div>
     </section>
 
+    <!-- 模式 C：綜合挑戰與一鍵重置面板 -->
+    <section id="challengeSection" style="display: none;">
+      <div class="card">
+        <span class="tag">Skill 綜合戰績與重置 · C 模式</span>
+        <h2 class="case-title">綜合挑戰儀表板與一鍵歸零重測</h2>
+        <p class="clue">整合「A. 幻覺粉碎快打」與「B. 破綻線索拆解」的累計積分與最高連擊，隨時可一鍵重置重新挑戰。</p>
+
+        <div class="challenge-grid">
+          <div class="challenge-stat">
+            <span>目前累計總積分</span>
+            <strong id="cTotalScore">0 分</strong>
+          </div>
+          <div class="challenge-stat">
+            <span>快打最高連擊紀錄</span>
+            <strong id="cBestCombo">0 連擊</strong>
+          </div>
+          <div class="challenge-stat">
+            <span>破綻找碴已完成關卡</span>
+            <strong id="cSolvedCount">0 / 5 關</strong>
+          </div>
+        </div>
+
+        <div class="ai-box" id="cEvalText">
+          尚未開始綜合評估：建議先完成一次「A. 幻覺粉碎快打」與「B. 破綻線索拆解」，累積你的防幻覺戰績！
+        </div>
+
+        <div class="actions">
+          <button type="button" class="choice btn-hallucination" onclick="startIntegratedChallenge()">啟動綜合挑戰（從 A 模式快打開始）</button>
+          <button type="button" class="choice btn-hint" onclick="switchAppMode('b')">前往 B 模式逐題拆解</button>
+          <button type="button" class="choice btn-real" onclick="resetAllProgress()">一鍵歸零全部紀錄（按 R 也可重置）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ AI 查核實驗室 -->
     <section id="verifySection" style="display: none;">
       <div class="card">
         <span class="tag">BYOK 自備金鑰 ＋ 示範防錯模式</span>

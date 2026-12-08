@@ -31,7 +31,7 @@ body {
 }
 
 .wrap {
-  max-width: 860px;
+  max-width: 900px;
   width: 100%;
   margin: 0 auto;
 }
@@ -62,7 +62,7 @@ h1 {
 
 .stats {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   font-size: 0.9rem;
 }
 
@@ -72,58 +72,138 @@ h1 {
   padding: 8px 14px;
   border-radius: 10px;
   text-align: center;
+  min-width: 78px;
 }
 
 .stat-box strong {
   display: block;
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   color: var(--accent);
 }
 
 .mode-tabs {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
   margin: 16px 0;
-  flex-wrap: wrap;
 }
 
 .tab-btn {
-  flex: 1;
-  min-width: 200px;
-  padding: 11px 16px;
+  padding: 11px 12px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .tab-btn.active {
-  background: rgba(180, 83, 9, 0.12);
+  background: rgba(180, 83, 9, 0.14);
   color: #9a3412;
   border-color: var(--accent);
 }
 
-/* 融入 Skill 互動引導列樣式 */
-.skill-guide-bar {
-  margin-bottom: 16px;
-  padding: 16px 20px;
-  background: #faf6ef;
-}
-
-.skill-guide-top {
+/* 模式 A：幻覺粉碎快打 */
+.arcade-top {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.skill-guide-top .choice {
+.arcade-timer-box {
+  background: #faf6ef;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   padding: 8px 14px;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
+}
+
+.arcade-timer-box strong {
+  color: var(--accent-2);
+}
+
+.arcade-feedback {
+  background: #f3f6ff;
+  border: 1px solid rgba(29, 78, 216, 0.22);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.arcade-stage {
+  position: relative;
+  width: 100%;
+  height: 410px;
+  background: #faf6ef;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.arcade-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.arcade-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 253, 249, 0.94);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  z-index: 2;
+}
+
+.arcade-overlay.hidden {
+  display: none;
+}
+
+.arcade-overlay h3 {
+  margin: 4px 0 8px;
+  font-size: 1.3rem;
+}
+
+/* 模式 C：綜合挑戰儀表板 */
+.challenge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.challenge-stat {
+  background: #faf6ef;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+
+.challenge-stat span {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.challenge-stat strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.25rem;
+  color: var(--accent);
 }
 
 .level-bar {
@@ -367,13 +447,23 @@ textarea {
   word-break: break-all;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
+  .mode-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .challenge-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
   .card,
   header {
     padding: 16px;
   }
 
-  .tab-btn {
-    min-width: 100%;
+  .mode-tabs {
+    grid-template-columns: 1fr;
   }
 }

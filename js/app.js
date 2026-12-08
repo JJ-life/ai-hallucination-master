@@ -48,13 +48,328 @@ const cases = [
   }
 ];
 
+const ARCADE_HALLUCINATIONS = [
+  { label: "《Nature》99.8% 假數據", reason: "破綻：精準比例搭配期刊名稱卻無出處，需回查原始文獻。" },
+  { label: "Ctrl+Shift+H 假功能", reason: "破綻：軟體快捷鍵或功能可能為 AI 捏造，請核對官方說明。" },
+  { label: "捏造不存在法條", reason: "破綻：法規條號與內容需以主管機關最新公告為準。" },
+  { label: "過時人物現任職位", reason: "破綻：人物職稱與任期隨時間變動，容易出現舊資料幻覺。" },
+  { label: "假冒官方公告網址", reason: "破綻：連結與網域需核對官方來源，切勿直接盲信。" }
+];
+
+const ARCADE_GOOD_HABITS = [
+  { label: "回查原始論文來源", reason: "誤擊提醒：這是好習慣！直接核對原始出處與研究方法。" },
+  { label: "多方交叉比對資訊", reason: "誤擊提醒：這是好習慣！透過多個可信來源互相印證。" },
+  { label: "核對官方最新公告", reason: "誤擊提醒：這是好習慣！確認法規、數據與現況。" },
+  { label: "留意抽樣與脈絡限制", reason: "誤擊提醒：這是好習慣！檢視資料前提避免斷章取義。" }
+];
+
+let activeMode = "a";
 let currentIdx = 0;
-let score = 0;
-let activeSkillStrategy = "a";
+let totalScore = 0;
+let combo = 0;
+let bestCombo = 0;
 const answeredSet = new Set();
 
+// 快打模式狀態
+const arcadeCanvas = document.getElementById("arcadeCanvas");
+const arcadeCtx = arcadeCanvas ? arcadeCanvas.getContext("2d") : null;
+let aw = 0, ah = 0;
+let bubbles = [];
+let particles = [];
+let arcadeTimeLeft = 30;
+let arcadeRunning = false;
+let spawnTimer = 0;
+let lastTs = 0;
+let arcadeTimerId = null;
+let audioCtx = null;
+
+function playTone(freq, dur = 0.08, type = "triangle") {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (_) {}
+}
+
+function updateTopHud() {
+  const scoreEl = document.getElementById("score");
+  const comboEl = document.getElementById("combo");
+  const progressEl = document.getElementById("progress");
+  const bestComboEl = document.getElementById("bestCombo");
+  const timeEl = document.getElementById("arcadeTime");
+
+  if (scoreEl) scoreEl.textContent = totalScore;
+  if (comboEl) comboEl.textContent = combo;
+  if (bestComboEl) bestComboEl.textContent = bestCombo;
+  if (timeEl) timeEl.textContent = `${arcadeTimeLeft}s`;
+
+  if (progressEl) {
+    if (activeMode === "a") progressEl.textContent = "模式 A";
+    else if (activeMode === "b") progressEl.textContent = `${currentIdx + 1} / ${cases.length}`;
+    else if (activeMode === "c") progressEl.textContent = "模式 C";
+    else progressEl.textContent = "查核室";
+  }
+}
+
+function refreshChallengeDashboard() {
+  const sEl = document.getElementById("cTotalScore");
+  const bEl = document.getElementById("cBestCombo");
+  const cEl = document.getElementById("cSolvedCount");
+  const evalEl = document.getElementById("cEvalText");
+
+  if (sEl) sEl.textContent = `${totalScore} 分`;
+  if (bEl) bEl.textContent = `${bestCombo} 連擊`;
+  if (cEl) cEl.textContent = `${answeredSet.size} / ${cases.length} 關`;
+
+  if (evalEl) {
+    if (totalScore === 0 && answeredSet.size === 0) {
+      evalEl.textContent = "尚未開始綜合評估：建議先完成一次「A. 幻覺粉碎快打」與「B. 破綻線索拆解」，累積你的防幻覺戰績！";
+    } else if (totalScore >= 180) {
+      evalEl.textContent = `戰績優異（總積分 ${totalScore} 分、最高 ${bestCombo} 連擊）：你同時具備快速抓出幻覺與逐題來源核對的能力！`;
+    } else {
+      evalEl.textContent = `目前累計 ${totalScore} 分（已完成 ${answeredSet.size} / ${cases.length} 關找碴）：可繼續挑戰更高連擊，或點下方按鈕一鍵歸零重測。`;
+    }
+  }
+}
+
+function switchAppMode(mode) {
+  activeMode = mode;
+  const arcadeSec = document.getElementById("arcadeSection");
+  const quizSec = document.getElementById("quizSection");
+  const challengeSec = document.getElementById("challengeSection");
+  const verifySec = document.getElementById("verifySection");
+  const quizStats = document.getElementById("quizStats");
+
+  if (arcadeSec) arcadeSec.style.display = mode === "a" ? "block" : "none";
+  if (quizSec) quizSec.style.display = mode === "b" ? "block" : "none";
+  if (challengeSec) challengeSec.style.display = mode === "c" ? "block" : "none";
+  if (verifySec) verifySec.style.display = mode === "verify" ? "block" : "none";
+  if (quizStats) quizStats.style.display = mode === "verify" ? "none" : "flex";
+
+  const tabMap = {
+    a: "tabModeA",
+    b: "tabModeB",
+    c: "tabModeC",
+    verify: "tabVerify"
+  };
+  Object.entries(tabMap).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("active", key === mode);
+  });
+
+  if (mode === "a") resizeArcade();
+  if (mode === "c") refreshChallengeDashboard();
+  updateTopHud();
+}
+
+// 相容 verifier.js 舊函式名稱
+function switchMode(mode) {
+  switchAppMode(mode === "verify" ? "verify" : "b");
+}
+
+function resizeArcade() {
+  if (!arcadeCanvas || !arcadeCtx) return;
+  const rect = arcadeCanvas.parentElement.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  aw = rect.width;
+  ah = rect.height;
+  arcadeCanvas.width = Math.floor(aw * dpr);
+  arcadeCanvas.height = Math.floor(ah * dpr);
+  arcadeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function spawnBubble() {
+  const isHallucination = Math.random() < 0.68;
+  const item = isHallucination
+    ? ARCADE_HALLUCINATIONS[Math.floor(Math.random() * ARCADE_HALLUCINATIONS.length)]
+    : ARCADE_GOOD_HABITS[Math.floor(Math.random() * ARCADE_GOOD_HABITS.length)];
+
+  const r = 46 + Math.random() * 10;
+  const x = r + 18 + Math.random() * Math.max(40, aw - (r + 18) * 2);
+  const y = ah + r + 10;
+  const vy = 66 + Math.random() * 52;
+  const vx = (Math.random() - 0.5) * 36;
+
+  bubbles.push({
+    label: item.label,
+    reason: item.reason,
+    isHallucination,
+    x, y, r, vy, vx,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+function burst(x, y, color) {
+  for (let i = 0; i < 16; i++) {
+    const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.2;
+    const spd = 65 + Math.random() * 145;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      life: 0.45 + Math.random() * 0.2,
+      maxLife: 0.65,
+      color
+    });
+  }
+}
+
+function startArcadeGame() {
+  resizeArcade();
+  bubbles = [];
+  particles = [];
+  arcadeTimeLeft = 30;
+  spawnTimer = 0.15;
+  arcadeRunning = true;
+  updateTopHud();
+
+  const fb = document.getElementById("arcadeFeedback");
+  if (fb) fb.textContent = "快打進行中：點擊紅色「AI 幻覺」拿分與連擊，避開綠色「查核好習慣」！";
+  const ov = document.getElementById("arcadeOverlay");
+  if (ov) ov.classList.add("hidden");
+
+  clearInterval(arcadeTimerId);
+  arcadeTimerId = setInterval(() => {
+    if (!arcadeRunning) return;
+    arcadeTimeLeft -= 1;
+    updateTopHud();
+    if (arcadeTimeLeft <= 0) finishArcadeGame();
+  }, 1000);
+
+  lastTs = performance.now();
+  requestAnimationFrame(arcadeLoop);
+}
+
+function finishArcadeGame() {
+  arcadeRunning = false;
+  clearInterval(arcadeTimerId);
+  const titleEl = document.getElementById("arcadeOverlayTitle");
+  const descEl = document.getElementById("arcadeOverlayDesc");
+  const ov = document.getElementById("arcadeOverlay");
+
+  if (titleEl) titleEl.textContent = `快打結束！目前總積分：${totalScore} 分（最高連擊：${bestCombo}）`;
+  if (descEl) descEl.textContent = "你可以再玩一輪刷高連擊，或切換到「B. 破綻線索拆解模式」逐題深入分析！";
+  if (ov) ov.classList.remove("hidden");
+  refreshChallengeDashboard();
+}
+
+function arcadeLoop(ts) {
+  if (!arcadeRunning || !arcadeCtx) return;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnBubble();
+    spawnTimer = 0.85;
+  }
+
+  arcadeCtx.clearRect(0, 0, aw, ah);
+
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    b.phase += dt * 3.1;
+    b.y -= b.vy * dt;
+    b.x += (b.vx + Math.sin(b.phase) * 18) * dt;
+
+    if (b.x < b.r + 8) b.x = b.r + 8;
+    if (b.x > aw - b.r - 8) b.x = aw - b.r - 8;
+
+    arcadeCtx.save();
+    arcadeCtx.beginPath();
+    arcadeCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    arcadeCtx.fillStyle = b.isHallucination ? "rgba(220, 38, 38, 0.12)" : "rgba(21, 128, 61, 0.12)";
+    arcadeCtx.fill();
+    arcadeCtx.lineWidth = 2.5;
+    arcadeCtx.strokeStyle = b.isHallucination ? "#dc2626" : "#15803d";
+    arcadeCtx.stroke();
+
+    arcadeCtx.fillStyle = b.isHallucination ? "#991b1b" : "#166534";
+    arcadeCtx.font = "bold 12px -apple-system, 'Noto Sans TC', sans-serif";
+    arcadeCtx.textAlign = "center";
+    arcadeCtx.fillText(b.isHallucination ? "AI 幻覺" : "查核好習慣", b.x, b.y - 12);
+
+    arcadeCtx.fillStyle = "#1e2421";
+    arcadeCtx.font = "bold 13px -apple-system, 'Noto Sans TC', sans-serif";
+    arcadeCtx.fillText(b.label, b.x, b.y + 8);
+    arcadeCtx.restore();
+
+    if (b.y + b.r < -24) bubbles.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+    arcadeCtx.save();
+    arcadeCtx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    arcadeCtx.fillStyle = p.color;
+    arcadeCtx.beginPath();
+    arcadeCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    arcadeCtx.fill();
+    arcadeCtx.restore();
+  }
+
+  requestAnimationFrame(arcadeLoop);
+}
+
+if (arcadeCanvas) {
+  arcadeCanvas.addEventListener("pointerdown", (e) => {
+    if (!arcadeRunning) return;
+    const rect = arcadeCanvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      if (Math.hypot(px - b.x, py - b.y) <= b.r + 4) {
+        bubbles.splice(i, 1);
+        const fb = document.getElementById("arcadeFeedback");
+        if (b.isHallucination) {
+          combo += 1;
+          if (combo > bestCombo) bestCombo = combo;
+          const gained = 10 + Math.min(20, (combo - 1) * 2);
+          totalScore += gained;
+          burst(b.x, b.y, "#dc2626");
+          playTone(540 + Math.min(420, combo * 35), 0.08, "triangle");
+          if (fb) fb.textContent = `+${gained} 分（${combo} 連擊）｜${b.reason}`;
+        } else {
+          combo = 0;
+          totalScore = Math.max(0, totalScore - 15);
+          burst(b.x, b.y, "#15803d");
+          playTone(210, 0.14, "sawtooth");
+          if (fb) fb.textContent = `-15 分（連擊中斷）｜${b.reason}`;
+        }
+        updateTopHud();
+        break;
+      }
+    }
+  });
+}
+
+// 模式 B：五關破綻找碴
 function renderLevelBar() {
   const bar = document.getElementById("levelBar");
+  if (!bar) return;
   bar.innerHTML = "";
   cases.forEach((c, idx) => {
     const btn = document.createElement("button");
@@ -65,47 +380,16 @@ function renderLevelBar() {
   });
 }
 
-function updateSkillGuideDisplay() {
-  const item = cases[currentIdx];
-  const titleEl = document.getElementById("skillGuideTitle");
-  const descEl = document.getElementById("skillGuideDesc");
-  if (!titleEl || !descEl) return;
-
-  if (activeSkillStrategy === "a") {
-    titleEl.textContent = "A. 快速破綻掃描";
-    descEl.textContent = item
-      ? `目前針對「${item.category.replace(/^類型：/, "")}」：留意誇大數據、假功能或時效錯置，再決定是否採信。`
-      : "先抓出「精準數字無出處」、「不存在快捷鍵／功能」與「過時職位或法條」，再決定是否採信。";
-  } else if (activeSkillStrategy === "b") {
-    titleEl.textContent = "B. 來源回查";
-    descEl.textContent = item
-      ? item.checkMethod
-      : "針對關鍵主張回查原始論文、官方公告或可信來源交叉比對，不單憑 AI 流暢語氣下結論。";
-  } else {
-    titleEl.textContent = "C. 重置引導";
-    descEl.textContent = "已重設為預設查核引導；可繼續完成五關找碴或切換至「② AI 查核實驗室」。";
-  }
-}
-
-function applySkillStrategy(choice) {
-  activeSkillStrategy = choice || "a";
-  updateSkillGuideDisplay();
-  if (choice === "b") {
-    showHint();
-  }
-}
-
 function loadCase(idx) {
   currentIdx = idx;
   const item = cases[idx];
   document.getElementById("categoryTag").textContent = item.category;
   document.getElementById("caseTitle").textContent = item.title;
   document.getElementById("aiStatement").textContent = item.statement;
-  document.getElementById("progress").textContent = `${idx + 1} / ${cases.length}`;
   document.getElementById("hintBox").textContent = "";
   document.getElementById("feedbackBox").classList.remove("show");
   renderLevelBar();
-  updateSkillGuideDisplay();
+  updateTopHud();
 }
 
 function showHint() {
@@ -114,12 +398,12 @@ function showHint() {
 
 function getAdviceByScore(finalScore) {
   if (finalScore >= 100) {
-    return "太厲害了！五關全對拿到滿分 100 分，你對 AI 幻覺的數據誇大、虛構功能、時效錯置與正確查核觀念都很有警覺。建議在實際學習或研究時，持續維持「先看原始出處、再交叉比對」的習慣，並善用「AI 查核實驗室」驗證可疑段落。";
+    return "太厲害了！你對 AI 幻覺的數據誇大、虛構功能、時效錯置與正確查核觀念都很有警覺。建議在實際學習或研究時，持續維持「先看原始出處、再交叉比對」的習慣。";
   }
   if (finalScore >= 60) {
-    return "表現很不錯！你已經能抓出大部分可疑的 AI 幻覺破綻。建議針對剛才答錯或較不確定的題目，多留意「看似精準的數字／期刊名稱」與「人物任期／現況時間點」，遇到重要資訊時務必回查官方或權威來源。";
+    return "表現很不錯！你已經能抓出大部分可疑的 AI 幻覺破綻。建議多留意「看似精準的數字／期刊名稱」與「人物任期／現況時間點」，遇到重要資訊時務必回查官方或權威來源。";
   }
-  return "這是很好的暖身起點！生成式 AI 語氣通常很流暢，容易讓人忽略細節破綻。建議下次作答時多點選「查看查核線索」，先抓出「有沒有具體數字或出處」、「是否涉及最新現況或不存在的功能」，再做判斷，也可以切到「AI 查核實驗室」實際演練。";
+  return "這是很好的暖身起點！建議下次作答時多點選「查看查核線索」，先抓出「有沒有具體數字或出處」、「是否涉及最新現況或不存在的功能」，再做判斷。";
 }
 
 function showEndSummary() {
@@ -129,26 +413,16 @@ function showEndSummary() {
   const adviceEl = document.getElementById("summaryAdviceText");
   if (!summaryBox || !titleEl || !subEl || !adviceEl) return;
 
-  const maxScore = cases.length * SCORE_PER_CASE;
-  const correctCount = Math.round(score / SCORE_PER_CASE);
-
-  titleEl.textContent = `本次解密得分：${score} / ${maxScore} 分`;
-  subEl.textContent = `你已完成全部 ${cases.length} 個關卡（共答對 ${correctCount} 題）。閱讀完下方建議後，可點選按鈕關閉並將分數歸零重來。`;
-  adviceEl.textContent = getAdviceByScore(score);
+  titleEl.textContent = `目前累計總積分：${totalScore} 分`;
+  subEl.textContent = `你已完成「B. 破綻線索拆解」五關挑戰（累計答對 ${answeredSet.size} / ${cases.length} 題）。`;
+  adviceEl.textContent = getAdviceByScore(totalScore);
   summaryBox.style.display = "block";
   summaryBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function closeSummaryAndReset() {
-  score = 0;
-  activeSkillStrategy = "a";
-  answeredSet.clear();
-  document.getElementById("score").textContent = "0";
-
-  const summaryBox = document.getElementById("quizSummaryBox");
-  if (summaryBox) summaryBox.style.display = "none";
-
-  loadCase(0);
+  resetAllProgress();
+  switchAppMode("b");
 }
 
 function submitGuess(userThinksHallucination) {
@@ -161,11 +435,15 @@ function submitGuess(userThinksHallucination) {
     verdict.className = "verdict-ok";
     verdict.textContent = `✓ 判斷正確！+${SCORE_PER_CASE} 分，你成功抓出／辨識出這段內容的真實性。`;
     if (!answeredSet.has(currentIdx)) {
-      score += SCORE_PER_CASE;
+      totalScore += SCORE_PER_CASE;
+      combo += 1;
+      if (combo > bestCombo) bestCombo = combo;
       answeredSet.add(currentIdx);
-      document.getElementById("score").textContent = score;
+      updateTopHud();
     }
   } else {
+    combo = 0;
+    updateTopHud();
     verdict.className = "verdict-bad";
     verdict.textContent = "△ 差一點！這題的判斷結果與你的選擇不同，來看看原因：";
   }
@@ -184,12 +462,47 @@ function nextCase() {
   loadCase(next);
 }
 
+// 模式 C：綜合挑戰與一鍵重置
+function startIntegratedChallenge() {
+  resetAllProgress();
+  switchAppMode("a");
+  startArcadeGame();
+}
+
+function resetAllProgress() {
+  arcadeRunning = false;
+  clearInterval(arcadeTimerId);
+  totalScore = 0;
+  combo = 0;
+  bestCombo = 0;
+  arcadeTimeLeft = 30;
+  bubbles = [];
+  particles = [];
+  answeredSet.clear();
+
+  const summaryBox = document.getElementById("quizSummaryBox");
+  if (summaryBox) summaryBox.style.display = "none";
+
+  const ov = document.getElementById("arcadeOverlay");
+  const titleEl = document.getElementById("arcadeOverlayTitle");
+  const descEl = document.getElementById("arcadeOverlayDesc");
+  if (titleEl) titleEl.textContent = "已歸零重置！準備好重新粉碎 AI 幻覺了嗎？";
+  if (descEl) descEl.textContent = "點擊下方按鈕開始新一輪 30 秒快打挑戰，或切換至 B 模式逐題拆解。";
+  if (ov) ov.classList.remove("hidden");
+
+  loadCase(0);
+  refreshChallengeDashboard();
+  updateTopHud();
+}
+
 window.addEventListener("keydown", (e) => {
   const tag = document.activeElement && document.activeElement.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA") return;
   if (e.key === "r" || e.key === "R") {
-    applySkillStrategy("c");
+    resetAllProgress();
   }
 });
 
+window.addEventListener("resize", resizeArcade);
 loadCase(0);
+switchAppMode("a");
