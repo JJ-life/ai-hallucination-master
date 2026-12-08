@@ -3,18 +3,21 @@
     "id": 1,
     "type": "文獻與數據捏造",
     "hasHallucination": true,
-    "checkMethod": "查核期刊與原始數據來源"
+    "checkMethod": "查核期刊與原始數據來源",
+    "skillFocus": "A. 破綻掃描：留意精準百分比與期刊名稱卻缺乏可核對出處的敘述。"
   },
   {
     "id": 2,
     "type": "查核觀念辨識",
     "hasHallucination": false,
-    "checkMethod": "回查原始出處與多方交叉比對"
+    "checkMethod": "回查原始出處與多方交叉比對",
+    "skillFocus": "B. 來源回查：確認是否有多個可信來源佐證，而非單憑語氣流暢判斷。"
   },
   {
     "id": 3,
     "type": "功能與操作細節虛構",
     "hasHallucination": true,
-    "checkMethod": "核對官方說明或實際操作測試"
+    "checkMethod": "核對官方說明或實際操作測試",
+    "skillFocus": "A. 破綻掃描：遇到特定快捷鍵、按鈕或功能名稱時，先對照官方文件或實測。"
   }
 ]

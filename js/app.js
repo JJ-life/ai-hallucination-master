@@ -50,6 +50,7 @@ const cases = [
 
 let currentIdx = 0;
 let score = 0;
+let activeSkillStrategy = "a";
 const answeredSet = new Set();
 
 function renderLevelBar() {
@@ -64,6 +65,36 @@ function renderLevelBar() {
   });
 }
 
+function updateSkillGuideDisplay() {
+  const item = cases[currentIdx];
+  const titleEl = document.getElementById("skillGuideTitle");
+  const descEl = document.getElementById("skillGuideDesc");
+  if (!titleEl || !descEl) return;
+
+  if (activeSkillStrategy === "a") {
+    titleEl.textContent = "A. 快速破綻掃描";
+    descEl.textContent = item
+      ? `目前針對「${item.category.replace(/^類型：/, "")}」：留意誇大數據、假功能或時效錯置，再決定是否採信。`
+      : "先抓出「精準數字無出處」、「不存在快捷鍵／功能」與「過時職位或法條」，再決定是否採信。";
+  } else if (activeSkillStrategy === "b") {
+    titleEl.textContent = "B. 來源回查";
+    descEl.textContent = item
+      ? item.checkMethod
+      : "針對關鍵主張回查原始論文、官方公告或可信來源交叉比對，不單憑 AI 流暢語氣下結論。";
+  } else {
+    titleEl.textContent = "C. 重置引導";
+    descEl.textContent = "已重設為預設查核引導；可繼續完成五關找碴或切換至「② AI 查核實驗室」。";
+  }
+}
+
+function applySkillStrategy(choice) {
+  activeSkillStrategy = choice || "a";
+  updateSkillGuideDisplay();
+  if (choice === "b") {
+    showHint();
+  }
+}
+
 function loadCase(idx) {
   currentIdx = idx;
   const item = cases[idx];
@@ -74,6 +105,7 @@ function loadCase(idx) {
   document.getElementById("hintBox").textContent = "";
   document.getElementById("feedbackBox").classList.remove("show");
   renderLevelBar();
+  updateSkillGuideDisplay();
 }
 
 function showHint() {
@@ -109,6 +141,7 @@ function showEndSummary() {
 
 function closeSummaryAndReset() {
   score = 0;
+  activeSkillStrategy = "a";
   answeredSet.clear();
   document.getElementById("score").textContent = "0";
 
@@ -150,5 +183,13 @@ function nextCase() {
   const next = (currentIdx + 1) % cases.length;
   loadCase(next);
 }
+
+window.addEventListener("keydown", (e) => {
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  if (e.key === "r" || e.key === "R") {
+    applySkillStrategy("c");
+  }
+});
 
 loadCase(0);

@@ -32,6 +32,24 @@
       <button type="button" class="tab-btn" id="tabVerify" onclick="switchMode('verify')">② AI 查核實驗室（上傳／貼文查證）</button>
     </nav>
 
+    <!-- 融入 GitHub Skill 概念的 A/B/C 互動引導列（與既有主畫面共用） -->
+    <section class="card skill-guide-bar" id="skillGuideBar" aria-label="Skill 互動策略引導">
+      <div class="skill-guide-top">
+        <div>
+          <span class="tag">Skill 查核引導</span>
+          <strong id="skillGuideTitle">A. 快速破綻掃描</strong>
+          <p class="clue" id="skillGuideDesc" style="margin: 4px 0 0;">
+            先抓出「精準數字無出處」、「不存在快捷鍵／功能」與「過時職位或法條」，再決定是否採信。
+          </p>
+        </div>
+        <div class="actions" style="margin: 0;">
+          <button type="button" class="choice btn-hint" id="skillBtnA" onclick="applySkillStrategy('a')">A. 破綻掃描</button>
+          <button type="button" class="choice btn-hint" id="skillBtnB" onclick="applySkillStrategy('b')">B. 來源回查</button>
+          <button type="button" class="choice btn-real" id="skillBtnC" onclick="applySkillStrategy('c')">C. 重置引導</button>
+        </div>
+      </div>
+    </section>
+
     <section id="quizSection">
       <div class="level-bar" id="levelBar"></div>
 

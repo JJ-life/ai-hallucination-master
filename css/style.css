@@ -106,6 +106,26 @@ h1 {
   border-color: var(--accent);
 }
 
+/* 融入 Skill 互動引導列樣式 */
+.skill-guide-bar {
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  background: #faf6ef;
+}
+
+.skill-guide-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.skill-guide-top .choice {
+  padding: 8px 14px;
+  font-size: 0.88rem;
+}
+
 .level-bar {
   display: flex;
   gap: 8px;
